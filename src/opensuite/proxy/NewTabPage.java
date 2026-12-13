@@ -31,10 +31,63 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * Where the channel cannot be set up (no shell, no named pipes), the caller
  * starts the browser the plain way and new tabs keep the browser's own page.
+ *
+ * Two other things use it, each only on the user's say: reading a site's storage, and DOM Invader, which
+ * watches the pages for text of the user's own reaching a sink. A tool that does is told every message and may
+ * send the few commands of {@link #ALLOWED}; no other command goes over it.
  */
 public final class NewTabPage {
 
     private NewTabPage() {}
+
+    // ---- for a tool that asks more of the browser than the new-tab page does
+
+    private static final java.util.List<java.util.function.Consumer<String>> LISTENERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final java.util.List<Runnable> OPENED = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final java.util.List<Runnable> CLOSED = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Be told every message the browser sends over its control channel, on the thread that reads them. Nothing is asked of the browser by listening. */
+    public static void listen(java.util.function.Consumer<String> listener) { LISTENERS.add(listener); }
+
+    public static void unlisten(java.util.function.Consumer<String> listener) { LISTENERS.remove(listener); }
+
+    /** Be told when the browser's channel comes up (a browser was started), and when it goes (the browser closed). */
+    public static void watchChannel(Runnable opened, Runnable closed) { OPENED.add(opened); CLOSED.add(closed); }
+
+    public static void unwatchChannel(Runnable opened, Runnable closed) { OPENED.remove(opened); CLOSED.remove(closed); }
+
+    /** Whether a browser is open with its control channel. */
+    public static boolean connected() { return live != null; }
+
+    /** The commands a tool may send over the channel: attaching to pages, and putting a script and a reporting function in them. Nothing that reads or changes a page's content. */
+    public static final java.util.Set<String> ALLOWED = java.util.Set.of(
+            "Target.setAutoAttach", "Target.getTargets", "Target.attachToTarget", "Target.detachFromTarget",
+            "Runtime.enable", "Runtime.addBinding", "Runtime.runIfWaitingForDebugger",
+            "Page.addScriptToEvaluateOnNewDocument", "Page.removeScriptToEvaluateOnNewDocument");
+
+    /** The numbers commands are given, one counter for everything that sends, so an answer is never taken for another's. */
+    private static final AtomicInteger IDS = new AtomicInteger();
+
+    /** The next command number. */
+    public static int nextId() { return IDS.incrementAndGet(); }
+
+    /** Send one command to the browser; false when there is no channel, it has closed, or the command is not one of {@link #ALLOWED}. */
+    public static boolean send(String json) {
+        Live l = live;
+        if (l == null || l.to == null) return false;
+        JsonValue m;
+        try { m = JsonValue.parse(json); } catch (RuntimeException notJson) { return false; }
+        JsonValue method = m == null || !m.isObject() ? null : m.get("method");
+        if (method == null || !method.isString() || !ALLOWED.contains(method.asString())) return false;
+        try { write(l.to, json); return true; }
+        catch (IOException closed) { return false; }
+    }
+
+    private static void tell(java.util.List<Runnable> who) {
+        for (Runnable r : who) {
+            try { r.run(); } catch (RuntimeException e) { Debug.log("browser channel listener: " + e); }
+        }
+    }
 
     /** True for the addresses the browser gives its own new-tab page. */
     static boolean isNewTab(String url) {
@@ -203,9 +256,17 @@ public final class NewTabPage {
         Map<Integer, String> attaching = mine.attaching;
         java.util.Set<String> sent = ConcurrentHashMap.newKeySet();
         write(to, "{\"id\":" + ids.incrementAndGet() + ",\"method\":\"Target.setDiscoverTargets\",\"params\":{\"discover\":true}}");
-        for (String msg; (msg = from.next()) != null; ) {
-            try { handle(msg, to, ids, attaching, sent, startPage); }
-            catch (RuntimeException e) { Debug.log("new-tab channel: " + e); }
+        tell(OPENED);
+        try {
+            for (String msg; (msg = from.next()) != null; ) {
+                for (java.util.function.Consumer<String> l : LISTENERS) {
+                    try { l.accept(msg); } catch (RuntimeException e) { Debug.log("browser channel listener: " + e); }
+                }
+                try { handle(msg, to, ids, attaching, sent, startPage); }
+                catch (RuntimeException e) { Debug.log("new-tab channel: " + e); }
+            }
+        } finally {
+            tell(CLOSED);
         }
     }
 
@@ -217,7 +278,7 @@ public final class NewTabPage {
     /** The channel to the browser that is open now, for the one other thing asked of it: reading a site's storage. */
     private static final class Live {
         OutputStream to;
-        final AtomicInteger ids = new AtomicInteger();
+        final AtomicInteger ids = IDS;
         final Map<String, String> pages = new ConcurrentHashMap<>();                       // page id -> address
         final Map<Integer, java.util.concurrent.CompletableFuture<JsonValue>> asked = new ConcurrentHashMap<>();
         final Map<String, String> titles = new ConcurrentHashMap<>();                      // page id -> title

@@ -31,6 +31,7 @@ public final class Bootstrap {
         frame.register(new opensuite.logger.LoggerTool());
         frame.register(new opensuite.organizer.OrganizerTool());
         frame.register(new opensuite.locator.LocatorTool());
+        frame.register(new opensuite.dominvader.DomInvaderTool());
         frame.register(new opensuite.extensions.ExtensionsTool(extensions));
         frame.register(new opensuite.discover.DiscoverTool());
 

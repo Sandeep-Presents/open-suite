@@ -30,6 +30,8 @@ mkdir -p build/opensuite/intruder/sqli
 cp src/opensuite/intruder/sqli/*.txt build/opensuite/intruder/sqli/
 mkdir -p build/opensuite/intruder/lists
 cp src/opensuite/intruder/lists/*.txt build/opensuite/intruder/lists/
+mkdir -p build/opensuite/dominvader
+cp src/opensuite/dominvader/*.js build/opensuite/dominvader/
 
 echo "Compiling tests..."
 rm -rf build-tests && mkdir -p build-tests
