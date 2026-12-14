@@ -33,7 +33,7 @@ public final class FontSizingTest {
         Harness.test("at the smallest size every measurement is as it was taken", () -> {
             Expect.equal(Theme.FONT_SIZE, Theme.DEFAULT_FONT_SIZE, "the tests run at the smallest size");
             Expect.equal(Ui.fontGrowth(), 0, "no growth");
-            Expect.equal(Ui.tall(22), 22, "a row");
+            Expect.equal(Ui.tall(22), 22 + Ui.faceRoom(), "a row (and the room the typeface needs)");
             Expect.equal(Ui.roomy(25), 25, "a heading row");
             Expect.equal(Ui.wide(420), 420, "a table");
             Expect.equal(Ui.em(314), 314, "a field");
@@ -41,7 +41,7 @@ public final class FontSizingTest {
             JButton b = new JButton("Remove");
             Ui.sized(b, 87);
             Expect.equal(b.getPreferredSize().width, 87, "a button's width");
-            Expect.equal(b.getPreferredSize().height, 22, "a button's height");
+            Expect.equal(b.getPreferredSize().height, 22 + Ui.faceRoom(), "a button's height");
             JTextField f = new JTextField();
             Ui.sized(f, 64);
             Expect.equal(f.getPreferredSize().width, 64, "a field's width");

@@ -646,19 +646,17 @@ public class MessageEditor extends JPanel {
      * corner, 18 by 16, for "Hide headers".
      */
     private static Icon eyeOffIcon() {
-        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(18, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        g.setColor(Theme.TEXT);
-        g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        java.awt.geom.Path2D eye = new java.awt.geom.Path2D.Double();
-        eye.moveTo(2, 8); eye.curveTo(4.5, 1.5, 13.5, 1.5, 16, 8); eye.curveTo(13.5, 14.5, 4.5, 14.5, 2, 8); eye.closePath();
-        g.draw(eye);
-        g.fill(new java.awt.geom.Ellipse2D.Double(9 - 1.9, 8 - 1.9, 3.8, 3.8));
-        g.draw(new java.awt.geom.Line2D.Double(2.5, 1.5, 16, 15));
-        g.dispose();
-        return new ImageIcon(img);
+        return opensuite.ui.Glyphs.sharp(18, 16, g -> {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g.setColor(Theme.TEXT);
+            g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            java.awt.geom.Path2D eye = new java.awt.geom.Path2D.Double();
+            eye.moveTo(2, 8); eye.curveTo(4.5, 1.5, 13.5, 1.5, 16, 8); eye.curveTo(13.5, 14.5, 4.5, 14.5, 2, 8); eye.closePath();
+            g.draw(eye);
+            g.fill(new java.awt.geom.Ellipse2D.Double(9 - 1.9, 8 - 1.9, 3.8, 3.8));
+            g.draw(new java.awt.geom.Line2D.Double(2.5, 1.5, 16, 15));
+        });
     }
 
     /** The right edge: a vertical Inspector / Notes strip whose buttons flyout a panel. */
@@ -796,28 +794,26 @@ public class MessageEditor extends JPanel {
     /** Two arrows either side of a rule: pointing apart to expand all, together to collapse all. */
     private static Icon spreadIcon(boolean apart) {
         // Solid bars and filled arrowheads for Expand all and Collapse all.
-        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(Theme.TEXT);
-        double cx = 8;
-        java.util.function.BiConsumer<Double, Double> head = (tip, base) -> {
-            java.awt.geom.Path2D p = new java.awt.geom.Path2D.Double();
-            p.moveTo(cx, tip); p.lineTo(cx - 3, base); p.lineTo(cx + 3, base); p.closePath();
-            g.fill(p);
-        };
-        if (apart) {
-            g.fill(new java.awt.geom.Rectangle2D.Double(1.5, 0.5, 13, 1.5));
-            g.fill(new java.awt.geom.Rectangle2D.Double(1.5, 14, 13, 1.5));
-            head.accept(4.0, 7.0);
-            head.accept(12.0, 9.0);
-        } else {
-            g.fill(new java.awt.geom.Rectangle2D.Double(1.5, 7.25, 13, 1.5));
-            head.accept(5.0, 2.0);
-            head.accept(11.0, 14.0);
-        }
-        g.dispose();
-        return new ImageIcon(img);
+        return opensuite.ui.Glyphs.sharp(16, 16, g -> {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(Theme.TEXT);
+            double cx = 8;
+            java.util.function.BiConsumer<Double, Double> head = (tip, base) -> {
+                java.awt.geom.Path2D p = new java.awt.geom.Path2D.Double();
+                p.moveTo(cx, tip); p.lineTo(cx - 3, base); p.lineTo(cx + 3, base); p.closePath();
+                g.fill(p);
+            };
+            if (apart) {
+                g.fill(new java.awt.geom.Rectangle2D.Double(1.5, 0.5, 13, 1.5));
+                g.fill(new java.awt.geom.Rectangle2D.Double(1.5, 14, 13, 1.5));
+                head.accept(4.0, 7.0);
+                head.accept(12.0, 9.0);
+            } else {
+                g.fill(new java.awt.geom.Rectangle2D.Double(1.5, 7.25, 13, 1.5));
+                head.accept(5.0, 2.0);
+                head.accept(11.0, 14.0);
+            }
+        });
     }
 
     /** The Notes flyout: a plain place to write, with nothing above it. */
@@ -829,16 +825,14 @@ public class MessageEditor extends JPanel {
     }
 
     private static Icon textGlyph(String text, boolean bold, boolean italic) {
-        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(18, 18, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        opensuite.ui.Theme.textSmoothing(g);
-        g.setFont(new Font("Dialog", (bold ? Font.BOLD : 0) | (italic ? Font.ITALIC : 0), 12));
-        g.setColor(Theme.TEXT);
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString(text, (18 - fm.stringWidth(text)) / 2f, 9 + (fm.getAscent() - fm.getDescent()) / 2f);
-        if ("S".equals(text)) g.drawLine(3, 9, 15, 9);
-        g.dispose();
-        return new ImageIcon(img);
+        return opensuite.ui.Glyphs.sharp(18, 18, g -> {
+            opensuite.ui.Theme.textSmoothing(g);
+            g.setFont(new Font(opensuite.ui.Theme.FAMILY, (bold ? Font.BOLD : 0) | (italic ? Font.ITALIC : 0), 12));
+            g.setColor(Theme.TEXT);
+            FontMetrics fm = g.getFontMetrics();
+            g.drawString(text, (18 - fm.stringWidth(text)) / 2f, 9 + (fm.getAscent() - fm.getDescent()) / 2f);
+            if ("S".equals(text)) g.drawLine(3, 9, 15, 9);
+        });
     }
 
     /**
@@ -2283,14 +2277,14 @@ public class MessageEditor extends JPanel {
             sp.getVerticalScrollBar().setUnitIncrement(16);
             holder.setOpaque(false);
             holder.add(sp, "stack");
-            JPanel none = EmptyState.of(boxed(EmptyState.art(0.7), 97, 100), 32, "Inspector",
+            JPanel none = EmptyState.of(boxed(EmptyState.art(0.7), 126, 100), 32, "Inspector",
                     "The Inspector breaks the current message into its parts, such as parameters, cookies and headers, which can be read and edited there without touching the raw text.",
                     250, Theme.BG, EmptyState.learnMore());
             // Centred a little above the middle of the pane.
             none.setBorder(Ui.pad(0, 0, 12, 0));
             holder.add(none, "empty");
             // A WebSocket message has no parameters, cookies or headers: the pane says what is left to do.
-            JPanel noneWs = EmptyState.of(boxed(EmptyState.art(0.7), 97, 100), 32, "Inspector",
+            JPanel noneWs = EmptyState.of(boxed(EmptyState.art(0.7), 126, 100), 32, "Inspector",
                     "The message inspector decodes data in WebSocket messages on the spot. Select the characters to decode.",
                     250, Theme.BG, EmptyState.learnMore());
             noneWs.setBorder(Ui.pad(0, 0, 12, 0));

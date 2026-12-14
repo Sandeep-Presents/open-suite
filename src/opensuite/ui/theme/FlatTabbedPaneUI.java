@@ -187,6 +187,10 @@ public class FlatTabbedPaneUI extends BasicTabbedPaneUI {
         Graphics2D g2 = (Graphics2D) g.create();
         opensuite.ui.Theme.textSmoothing(g2);
         g2.setFont(font);
+        // Place glyphs at their true fractional advances. With whole-pixel
+        // advances, a fractional display scale (125%, 150%) rounds each letter
+        // differently and the labels look unevenly spaced.
+        g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
         Color fg = tabPane.getForegroundAt(i);
         if (!tabPane.isEnabledAt(i)) fg = Theme.BORDER;
         else if (sel) fg = Theme.TAB_TEXT_ON;
@@ -195,8 +199,8 @@ public class FlatTabbedPaneUI extends BasicTabbedPaneUI {
         // A plain label starts a fixed distance into its tab rather than being
         // centred, so a row of tabs keeps one pitch whatever the label widths.
         int x = tabPane.getIconAt(i) == null && tabPane.getTabComponentAt(i) == null && i < rects.length
-                ? rects[i].x + labelInset() : r.x + (r.width - fm.stringWidth(shown)) / 2;
-        g2.drawString(shown, x, r.y + fm.getAscent());
+                ? rects[i].x + labelInset() : r.x + (r.width - labelWidth(font, shown)) / 2;
+        g2.drawString(shown, (float) x, (float) (r.y + fm.getAscent()));
         g2.dispose();
     }
 
@@ -214,13 +218,20 @@ public class FlatTabbedPaneUI extends BasicTabbedPaneUI {
 
     @Override protected void paintFocusIndicator(Graphics g, int p, Rectangle[] rects, int i, Rectangle ir, Rectangle tr, boolean sel) {}
 
+    /** A label's width as paintText draws it: fractional advances, rounded up once for the whole label. */
+    private static int labelWidth(Font font, String shown) {
+        java.awt.font.FontRenderContext frc = new java.awt.font.FontRenderContext(null, true, true);
+        return (int) Math.ceil(font.getStringBounds(shown, frc).getWidth());
+    }
+
     @Override protected int calculateTabWidth(int p, int i, FontMetrics fm) {
-        // Measure the capitalised title so the label is never clipped.
+        // Measure the capitalised title, as drawn, so the label is never
+        // clipped and every plain tab keeps the same space around its label.
         String t = tabPane.getTitleAt(i);
         int base = super.calculateTabWidth(p, i, fm);
         if (t != null && !t.isEmpty()) {
             String shown = Character.toUpperCase(t.charAt(0)) + t.substring(1);
-            base += Math.max(0, fm.stringWidth(shown) - fm.stringWidth(t));
+            base += labelWidth(fm.getFont(), shown) - fm.stringWidth(t);
         }
         return base;
     }

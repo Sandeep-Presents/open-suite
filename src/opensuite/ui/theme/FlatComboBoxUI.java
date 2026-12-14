@@ -3,6 +3,7 @@ package opensuite.ui.theme;
 import opensuite.ui.Theme;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 import javax.swing.plaf.ComponentUI;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.plaf.basic.BasicComboPopup;
@@ -52,16 +53,36 @@ public class FlatComboBoxUI extends BasicComboBoxUI {
         return r;
     }
 
-    /** The chosen value of a disabled list is written in the disabled colour, on the disabled ground. */
+    /**
+     * The chosen value is written plainly on the field's ground. Swing paints it in
+     * the selection colour while the box has the focus, which filled every focused
+     * drop-down with a block of blue; the focus is shown by the outline instead.
+     * A disabled box writes it in the disabled colour, on the disabled ground.
+     */
     @Override public void paintCurrentValue(Graphics g, Rectangle bounds, boolean hasFocus) {
-        if (comboBox.isEnabled()) { super.paintCurrentValue(g, bounds, hasFocus); return; }
         @SuppressWarnings("unchecked")
         ListCellRenderer<Object> r = (ListCellRenderer<Object>) comboBox.getRenderer();
         Component c = r.getListCellRendererComponent(listBox, comboBox.getSelectedItem(), -1, false, false);
         c.setFont(comboBox.getFont());
-        c.setForeground(Theme.DISABLED_TEXT);
-        c.setBackground(Theme.SURFACE);
+        boolean on = comboBox.isEnabled();
+        c.setForeground(on ? Theme.TEXT : Theme.DISABLED_TEXT);
+        c.setBackground(on ? Theme.FIELD_BG : Theme.SURFACE);
+        // The renderer's list padding is for the popup; in the box the value sits on the box's own inset.
+        Border was = c instanceof JComponent jc ? jc.getBorder() : null;
+        if (c instanceof JComponent jc && !(c instanceof JPanel)) jc.setBorder(BorderFactory.createEmptyBorder());
         currentValuePane.paintComponent(g, c, comboBox, bounds.x, bounds.y, bounds.width, bounds.height, c instanceof JPanel);
+        if (c instanceof JComponent jc && !(c instanceof JPanel)) jc.setBorder(was);
+    }
+
+    /** Never shorter than a text field, so a drop-down and a field on one row are the same height. */
+    @Override public Dimension getPreferredSize(JComponent c) {
+        Dimension d = super.getPreferredSize(c);
+        return new Dimension(d.width, Math.max(d.height, opensuite.ui.Ui.tall(22)));
+    }
+
+    @Override public Dimension getMinimumSize(JComponent c) {
+        Dimension d = super.getMinimumSize(c);
+        return new Dimension(d.width, Math.max(d.height, opensuite.ui.Ui.tall(22)));
     }
 
     @Override public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean hasFocus) {
@@ -88,7 +109,8 @@ public class FlatComboBoxUI extends BasicComboBoxUI {
                 super.configureList();
                 list.setSelectionBackground(Theme.ACCENT_LIGHT);
                 list.setSelectionForeground(Theme.TEXT);
-                list.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+                list.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
+                list.setFixedCellHeight(-1);
             }
         };
         return p;

@@ -30,6 +30,18 @@ public class FlatButtonUI extends BasicButtonUI {
 
     public static ComponentUI createUI(JComponent c) { return INSTANCE; }
 
+    /**
+     * A button with a label asks for a few pixels more than its text measures. The width is worked
+     * out before the window knows its screen, and at a fractional scale (125%, 150%) the hinted
+     * text is drawn a little wider than that, which cut "Previous" to "Previo...".
+     */
+    @Override public Dimension getPreferredSize(JComponent c) {
+        Dimension d = super.getPreferredSize(c);
+        if (d != null && c instanceof AbstractButton b && b.getText() != null && !b.getText().isEmpty())
+            d = new Dimension(d.width + 6, d.height);
+        return d;
+    }
+
     @Override protected void installDefaults(AbstractButton b) {
         super.installDefaults(b);
         b.setRolloverEnabled(true);

@@ -12,7 +12,7 @@ final class ToolIcons {
     private interface Draw { void paint(Graphics2D g); }
 
     private static Icon make(Draw d) {
-        return new ImageIcon(Glyphs.fitted(SZ, g -> {
+        return new ImageIcon(Glyphs.fittedSharp(SZ, g -> {
             g.setColor(Theme.TEXT);
             g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             d.paint(g);

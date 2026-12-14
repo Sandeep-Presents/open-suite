@@ -228,7 +228,7 @@ public final class StorePanel extends JPanel {
         names.setLayout(new BoxLayout(names, BoxLayout.Y_AXIS));
         names.setOpaque(false);
         JLabel name = new JLabel(x.name());
-        name.setFont(new Font("Dialog", Font.BOLD, 19));
+        name.setFont(new Font(opensuite.ui.Theme.FAMILY, Font.BOLD, 19));
         names.add(name);
         if (!x.authors().isBlank()) {
             JLabel by = Ui.label(x.authors());

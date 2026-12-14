@@ -55,7 +55,7 @@ public final class CustomActionsPanel extends JPanel {
         col.setOpaque(false);
         JLabel icon = new JLabel(Glyphs.bolt(64, new Color(0x5C, 0x9A, 0xCF)));
         JLabel h = new JLabel("No custom actions");
-        h.setFont(new Font("Dialog", Font.BOLD, 16));
+        h.setFont(new Font(opensuite.ui.Theme.FAMILY, Font.BOLD, 16));
         JTextArea t = Ui.note("The sample scripts show how custom actions work. You can also load a script from your library or write a new one.");
         Ui.sizeNote(t, 240);
         JButton samples = Ui.primaryButton("Add samples", "Add sample custom actions to the library");

@@ -140,14 +140,17 @@ public final class EmptyState {
     /** The illustration at a fraction of its full size, for the panes that show it smaller. */
     public static Icon art(double scale) {
         return new Icon() {
-            @Override public int getIconWidth() { return (int) Math.round(139 * scale); }
+            // The tilted sheet reaches 88 units either side of its centre (0.86 x 44 + 0.86 x 58), so the icon is
+            // 180 wide: at the 139 it once claimed, a label just wide enough for it cut both corners off.
+            @Override public int getIconWidth() { return (int) Math.round(180 * scale); }
             @Override public int getIconHeight() { return (int) Math.round(94 * scale); }
             @Override public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
                 g2.translate(x, y);
                 g2.scale(scale, scale);
-                g2.translate(69.5, 44);
+                g2.translate(90, 44);
                 // Lay a flat sheet down as if seen from above and to one side.
                 AffineTransform iso = new AffineTransform(0.86, 0.38, -0.86, 0.38, 0, 0);
                 Shape sheet = iso.createTransformedShape(new RoundRectangle2D.Double(-44, -58, 88, 116, 10, 10));

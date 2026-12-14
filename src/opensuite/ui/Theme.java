@@ -332,7 +332,9 @@ public final class Theme {
             if (v != null) return Math.max(9, Math.min(24, Integer.parseInt(v.trim())));
         } catch (Exception ignored) {}
         int desktop = desktopFontSize();
-        return desktop > 0 ? desktop : DEFAULT_FONT_SIZE;
+        if (desktop > 0) return desktop;
+        // Windows' own interface text is 9 point, 12 pixels.
+        return opensuite.core.Os.WINDOWS ? 12 : DEFAULT_FONT_SIZE;
     }
 
     /**
@@ -361,9 +363,26 @@ public final class Theme {
         return px < 9 || px > 24 ? 0 : (int) Math.floor(px + 0.4);
     }
 
+    /**
+     * The interface typeface. On Windows Java's logical "Dialog" font is Arial,
+     * which at a fractional display scale (125%, 150%) draws with uneven letter
+     * spacing; Segoe UI is the desktop's own face and is hinted for those scales.
+     * Elsewhere the logical font follows the desktop.
+     */
+    public static final String FAMILY = windowsFamily();
+
+    private static String windowsFamily() {
+        if (!opensuite.core.Os.WINDOWS) return Font.DIALOG;
+        try {
+            for (String f : GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames())
+                if (f.equalsIgnoreCase("Segoe UI")) return "Segoe UI";
+        } catch (RuntimeException | Error ignored) {}
+        return Font.DIALOG;
+    }
+
     public static final int FONT_SIZE = baseFontSize();
-    public static final Font FONT      = new Font("Dialog", Font.PLAIN, FONT_SIZE);
-    public static final Font FONT_BOLD = new Font("Dialog", Font.BOLD, FONT_SIZE);
+    public static final Font FONT      = new Font(FAMILY, Font.PLAIN, FONT_SIZE);
+    public static final Font FONT_BOLD = new Font(FAMILY, Font.BOLD, FONT_SIZE);
 
     /** Corner radius shared by buttons, fields and cards. */
     public static final int RADIUS = 4;

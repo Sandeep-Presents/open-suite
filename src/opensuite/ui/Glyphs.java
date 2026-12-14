@@ -20,11 +20,52 @@ public final class Glyphs {
     private interface Draw { void paint(Graphics2D g, int s); }
 
     private static Icon make(int size, Color colour, Draw d) {
-        return new ImageIcon(fitted(size, g -> {
-            g.setColor(colour == null ? Theme.ICON : colour);
+        Color ink = colour == null ? Theme.ICON : colour;
+        java.util.List<Object> key = key(d, size, ink);
+        if (key != null) {
+            Icon done = MADE.get(key);
+            if (done != null) return done;
+        }
+        Icon icon = new ImageIcon(fittedSharp(size, g -> {
+            g.setColor(ink);
             g.setStroke(new BasicStroke(Math.max(1.2f, size / 11f)));
             d.paint(g, size);
         }));
+        if (key != null && MADE.size() < 4096) MADE.put(key, icon);
+        return icon;
+    }
+
+    /**
+     * Glyphs already drawn. Drawing one (its fit probe and a picture at each screen
+     * scale) takes around a millisecond, and some panes ask for the same glyph on
+     * every repaint, so a glyph is drawn once and handed out again after that.
+     */
+    private static final java.util.Map<java.util.List<Object>, Icon> MADE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * What makes a glyph what it is: its drawing (the lambda's class), the values that drawing
+     * captured (a direction, a fill), its size and its ink. Null when a captured value cannot be read
+     * or compares by identity alone, so a glyph that could differ is never handed out for another.
+     */
+    private static java.util.List<Object> key(Draw d, int size, Color ink) {
+        java.util.List<Object> key = new java.util.ArrayList<>();
+        key.add(d.getClass());
+        key.add(size);
+        key.add(ink.getRGB());
+        try {
+            for (java.lang.reflect.Field f : d.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                Object v = f.get(d);
+                if (v == null || v instanceof Number || v instanceof Boolean || v instanceof Character
+                        || v instanceof String || v instanceof Enum<?>) key.add(v);
+                else if (v instanceof Color c) key.add(c.getRGB());
+                else return null;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+        return key;
     }
 
     /**
@@ -33,16 +74,80 @@ public final class Glyphs {
      * square it is scaled down about the centre until it clears them. A drawing that already does is left exactly as drawn.
      */
     static BufferedImage fitted(int size, java.util.function.Consumer<Graphics2D> draw) {
+        return (BufferedImage) fitted(size, draw, false);
+    }
+
+    /** {@link #fitted}, drawn afresh at each screen scale (see {@link #sharpImage}). */
+    static Image fittedSharp(int size, java.util.function.Consumer<Graphics2D> draw) {
+        return fitted(size, draw, true);
+    }
+
+    private static Image fitted(int size, java.util.function.Consumer<Graphics2D> draw, boolean sharp) {
         int pad = Math.max(4, size / 2), big = size + 2 * pad;
         BufferedImage probe = paint(big, g -> { g.translate(pad, pad); draw.accept(g); });
         double reach = reach(probe), half = size / 2.0;
         double scale = reach <= half - 0.5 ? 1.0 : (half - 0.75) / reach;
-        return paint(size, g -> {
+        java.util.function.Consumer<Graphics2D> placed = g -> {
             g.translate(half, half);
             g.scale(scale, scale);
             g.translate(-half, -half);
             draw.accept(g);
-        });
+        };
+        return sharp ? sharpImage(size, size, placed) : paint(size, placed);
+    }
+
+    /**
+     * The scales an icon is drawn at: 1, every screen's own scale (125% and
+     * 150% on many Windows laptops) and 2. An icon drawn once at its nominal
+     * size and then stretched by a fractional screen scale comes out blurred,
+     * with thin strokes smeared across pixels; drawing the vector again at the
+     * screen's scale keeps every edge crisp.
+     */
+    private static double[] scales;
+
+    private static synchronized double[] scales() {
+        if (scales != null) return scales;
+        java.util.TreeSet<Double> set = new java.util.TreeSet<>(java.util.List.of(1.0, 2.0));
+        try {
+            if (!GraphicsEnvironment.isHeadless())
+                for (GraphicsDevice d : GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices()) {
+                    double k = d.getDefaultConfiguration().getDefaultTransform().getScaleX();
+                    if (k > 1 && k <= 4) set.add(k);
+                }
+        } catch (RuntimeException | Error ignored) {}
+        String forced = System.getProperty("sun.java2d.uiScale");
+        try { if (forced != null) { double k = Double.parseDouble(forced.trim()); if (k > 1 && k <= 4) set.add(k); } }
+        catch (NumberFormatException ignored) {}
+        return scales = set.stream().mapToDouble(Double::doubleValue).toArray();
+    }
+
+    /**
+     * A w x h image of what {@code draw} paints, drawn afresh at each screen
+     * scale so it stays sharp wherever it is shown. {@code draw} paints in the
+     * image's own w x h coordinates.
+     */
+    public static Image sharpImage(int w, int h, java.util.function.Consumer<Graphics2D> draw) {
+        double[] ks = scales();
+        Image[] variants = new Image[ks.length];
+        for (int i = 0; i < ks.length; i++) {
+            double k = ks[i];
+            BufferedImage img = new BufferedImage((int) Math.ceil(w * k), (int) Math.ceil(h * k), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+            if (k != 1) g.scale(k, k);
+            draw.accept(g);
+            g.dispose();
+            variants[i] = img;
+        }
+        return variants.length == 1 ? variants[0] : new java.awt.image.BaseMultiResolutionImage(variants);
+    }
+
+    /** {@link #sharpImage} as an icon. */
+    public static Icon sharp(int w, int h, java.util.function.Consumer<Graphics2D> draw) {
+        return new ImageIcon(sharpImage(w, h, draw));
     }
 
     private static BufferedImage paint(int size, java.util.function.Consumer<Graphics2D> draw) {
@@ -195,46 +300,42 @@ public final class Glyphs {
      */
     public static Icon headerPencil(Color c) {
         int size = 21;
-        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        g.setColor(c);
-        g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        double r2 = Math.sqrt(0.5), ux = r2, uy = -r2, nx = r2, ny = r2, w = 3.1;
-        double tx = 1.3, ty = 19.7;
-        double[] shoulder = { tx + 5.5 * ux, ty + 5.5 * uy }, band = { tx + 17.5 * ux, ty + 17.5 * uy },
-                 end = { tx + 21.5 * ux, ty + 21.5 * uy }, tip = { tx + 24.2 * ux, ty + 24.2 * uy };
-        Path2D p = new Path2D.Double();
-        p.moveTo(tx, ty);
-        p.lineTo(shoulder[0] + w * nx, shoulder[1] + w * ny);
-        p.lineTo(end[0] + w * nx, end[1] + w * ny);
-        p.curveTo(tip[0] + w * nx, tip[1] + w * ny, tip[0] - w * nx, tip[1] - w * ny, end[0] - w * nx, end[1] - w * ny);
-        p.lineTo(shoulder[0] - w * nx, shoulder[1] - w * ny);
-        p.closePath();
-        g.draw(p);
-        g.draw(new Line2D.Double(band[0] + w * nx, band[1] + w * ny, band[0] - w * nx, band[1] - w * ny));
-        g.dispose();
-        return new ImageIcon(img);
+        return opensuite.ui.Glyphs.sharp(size, size, g -> {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g.setColor(c);
+            g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            double r2 = Math.sqrt(0.5), ux = r2, uy = -r2, nx = r2, ny = r2, w = 3.1;
+            double tx = 1.3, ty = 19.7;
+            double[] shoulder = { tx + 5.5 * ux, ty + 5.5 * uy }, band = { tx + 17.5 * ux, ty + 17.5 * uy },
+                     end = { tx + 21.5 * ux, ty + 21.5 * uy }, tip = { tx + 24.2 * ux, ty + 24.2 * uy };
+            Path2D p = new Path2D.Double();
+            p.moveTo(tx, ty);
+            p.lineTo(shoulder[0] + w * nx, shoulder[1] + w * ny);
+            p.lineTo(end[0] + w * nx, end[1] + w * ny);
+            p.curveTo(tip[0] + w * nx, tip[1] + w * ny, tip[0] - w * nx, tip[1] - w * ny, end[0] - w * nx, end[1] - w * ny);
+            p.lineTo(shoulder[0] - w * nx, shoulder[1] - w * ny);
+            p.closePath();
+            g.draw(p);
+            g.draw(new Line2D.Double(band[0] + w * nx, band[1] + w * ny, band[0] - w * nx, band[1] - w * ny));
+        });
     }
 
     /** The help ring of a tab's header line: 22px across with a thin ring. */
     public static Icon headerHelp(Color c) {
         int size = 22;
-        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setColor(c);
-        g.setStroke(new BasicStroke(1.6f));
-        g.draw(new Ellipse2D.Double(0.9, 0.9, size - 1.8, size - 1.8));
-        g.setFont(new Font("Dialog", Font.BOLD, 14));
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString("?", (float) (size / 2.0 - fm.stringWidth("?") / 2.0),
-                (float) (size / 2.0 + (fm.getAscent() - fm.getDescent()) / 2.0));
-        g.dispose();
-        return new ImageIcon(img);
+        return opensuite.ui.Glyphs.sharp(size, size, g -> {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setColor(c);
+            g.setStroke(new BasicStroke(1.6f));
+            g.draw(new Ellipse2D.Double(0.9, 0.9, size - 1.8, size - 1.8));
+            g.setFont(new Font("Dialog", Font.BOLD, 14));
+            FontMetrics fm = g.getFontMetrics();
+            g.drawString("?", (float) (size / 2.0 - fm.stringWidth("?") / 2.0),
+                    (float) (size / 2.0 + (fm.getAscent() - fm.getDescent()) / 2.0));
+        });
     }
 
     /** Two overlapping squares: duplicate / copy. */

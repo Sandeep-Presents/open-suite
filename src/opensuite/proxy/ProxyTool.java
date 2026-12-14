@@ -257,51 +257,45 @@ public class ProxyTool implements ToolModule {
         /** The idle card's illustration: our own signal head with its lower lamp lit, 109 by 77. */
         private static Icon trafficLights() {
             int w = 109, h = 77;
-            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g = img.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            // Soft grey strokes around the head.
-            g.setColor(new Color(0xE2, 0xE2, 0xE2));
-            g.setStroke(new BasicStroke(3.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g.drawLine(2, 6, 24, 22); g.drawLine(84, 6, 107, 22); g.drawLine(2, 62, 24, 50); g.drawLine(84, 62, 107, 50);
-            // Pole.
-            g.setColor(new Color(0xCF, 0xCF, 0xCF));
-            g.fillRoundRect(52, 56, 5, 20, 4, 4);
-            // Body: a control-blue slab with a lighter face, tilted a little.
-            g.rotate(Math.toRadians(-8), 54, 34);
-            g.setColor(Theme.CONTROL);
-            g.fillRoundRect(37, 2, 34, 60, 12, 12);
-            g.setColor(Theme.ACCENT_LIGHT);
-            g.fillRoundRect(42, 6, 25, 52, 9, 9);
-            g.setColor(new Color(0x9F, 0xB4, 0xCC)); g.fillOval(47, 12, 15, 15);
-            g.setColor(new Color(0x3F, 0xB0, 0x4E)); g.fillOval(47, 36, 15, 15);
-            g.dispose();
-            return new ImageIcon(img);
+            return opensuite.ui.Glyphs.sharp(w, h, g -> {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                // Soft grey strokes around the head.
+                g.setColor(new Color(0xE2, 0xE2, 0xE2));
+                g.setStroke(new BasicStroke(3.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.drawLine(2, 6, 24, 22); g.drawLine(84, 6, 107, 22); g.drawLine(2, 62, 24, 50); g.drawLine(84, 62, 107, 50);
+                // Pole.
+                g.setColor(new Color(0xCF, 0xCF, 0xCF));
+                g.fillRoundRect(52, 56, 5, 20, 4, 4);
+                // Body: a control-blue slab with a lighter face, tilted a little.
+                g.rotate(Math.toRadians(-8), 54, 34);
+                g.setColor(Theme.CONTROL);
+                g.fillRoundRect(37, 2, 34, 60, 12, 12);
+                g.setColor(Theme.ACCENT_LIGHT);
+                g.fillRoundRect(42, 6, 25, 52, 9, 9);
+                g.setColor(new Color(0x9F, 0xB4, 0xCC)); g.fillOval(47, 12, 15, 15);
+                g.setColor(new Color(0x3F, 0xB0, 0x4E)); g.fillOval(47, 36, 15, 15);
+            });
         }
 
         /** The mark on the intercept button: a small switch, its knob left when off and right when on. */
         private static Icon switchIcon(boolean on) {
-            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(16, 12, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g = img.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            g.setColor(Theme.TEXT);
-            g.setStroke(new BasicStroke(1.3f));
-            g.draw(new java.awt.geom.RoundRectangle2D.Double(1, 1.5, 14, 9, 9, 9));
-            g.draw(new java.awt.geom.Ellipse2D.Double(on ? 8.6 : 3.4, 3.9, 4.2, 4.2));
-            g.dispose();
-            return new ImageIcon(img);
+            return opensuite.ui.Glyphs.sharp(16, 12, g -> {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+                g.setColor(Theme.TEXT);
+                g.setStroke(new BasicStroke(1.3f));
+                g.draw(new java.awt.geom.RoundRectangle2D.Double(1, 1.5, 14, 9, 9, 9));
+                g.draw(new java.awt.geom.Ellipse2D.Double(on ? 8.6 : 3.4, 3.9, 4.2, 4.2));
+            });
         }
 
         private static Icon globeIcon() {
-            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g = img.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(Theme.ICON);
-            g.setStroke(new BasicStroke(1.3f));
-            g.drawOval(1, 1, 13, 13); g.drawOval(5, 1, 5, 13); g.drawLine(1, 8, 14, 8);
-            g.dispose();
-            return new ImageIcon(img);
+            return opensuite.ui.Glyphs.sharp(16, 16, g -> {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(Theme.ICON);
+                g.setStroke(new BasicStroke(1.3f));
+                g.drawOval(1, 1, 13, 13); g.drawOval(5, 1, 5, 13); g.drawLine(1, 8, 14, 8);
+            });
         }
 
         /** A button and its dropdown chevron drawn as one control. */
@@ -884,7 +878,7 @@ public class ProxyTool implements ToolModule {
             super(new BorderLayout());
             opensuite.core.Settings s = ctx.settings();
             SettingsPage page = new SettingsPage();
-            page.setMinWidth(969);
+            page.setMinWidth(640);
 
             page.block("Proxy listeners", SettingsPage.Kind.PROJECT,
                     "A listener is an address and port where the Proxy accepts requests from your browser. Set your browser to use one of them as its proxy server.",

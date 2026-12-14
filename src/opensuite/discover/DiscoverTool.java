@@ -85,10 +85,10 @@ public class DiscoverTool implements ToolModule {
         heroText.setLayout(new BoxLayout(heroText, BoxLayout.Y_AXIS));
         heroText.setOpaque(false);
         JLabel headline = new JLabel("<html>Open Suite, <span style='color:" + Theme.hex(Theme.ACCENT) + "'>open.</span></html>");
-        headline.setFont(new Font("Dialog", Font.BOLD, 36));
+        headline.setFont(new Font(opensuite.ui.Theme.FAMILY, Font.BOLD, 36));
         headline.setForeground(Color.WHITE);
         JLabel blurb = new JLabel(blurbHtml(560));
-        blurb.setFont(new Font("Dialog", Font.PLAIN, 16));
+        blurb.setFont(new Font(opensuite.ui.Theme.FAMILY, Font.PLAIN, 16));
         blurb.setForeground(new Color(0xE6, 0xE6, 0xEA));
         JLabel small = new JLabel("Free under the AGPL. No accounts, no licence keys.");
         small.setFont(Ui.PLAIN);
@@ -136,7 +136,7 @@ public class DiscoverTool implements ToolModule {
 
         // Discover more: feature tiles.
         JLabel more = new JLabel("Discover more");
-        more.setFont(new Font("Dialog", Font.BOLD, 22));
+        more.setFont(new Font(opensuite.ui.Theme.FAMILY, Font.BOLD, 22));
         more.setAlignmentX(Component.CENTER_ALIGNMENT);
         more.setBorder(Ui.pad(16, 0, 8, 0));
         root.add(more);

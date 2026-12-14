@@ -121,7 +121,11 @@ public final class LiveTaskDialog extends JDialog {
         });
         typeAudit.addItemListener(e -> syncType());
 
-        JPanel typeRow = new JPanel(new BorderLayout());
+        // Never taller than its contents: the column hands spare height to any row without a cap,
+        // and this one stretched its drop-down down most of the dialog.
+        JPanel typeRow = new JPanel(new BorderLayout()) {
+            @Override public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); }
+        };
         typeRow.setOpaque(false);
         typeRow.add(Ui.row(typeAudit, Box.createHorizontalStrut(18), typeCrawl), BorderLayout.WEST);
         typeRow.add(predefined, BorderLayout.EAST);
@@ -145,6 +149,7 @@ public final class LiveTaskDialog extends JDialog {
         body.add(Box.createVerticalStrut(14));
         left(body, Ui.bold("Deduplication"));
         left(body, dedupe);
+        body.add(Box.createVerticalGlue());
         return stepPanel("Scan details", "Select the tools and URL scope the live task monitors.", Ui.scroll(body));
     }
 
@@ -159,9 +164,12 @@ public final class LiveTaskDialog extends JDialog {
         return stepPanel("Scan configuration", "Select the configuration the live task runs with.", configBody);
     }
 
-    private static void left(JPanel body, JComponent c) {
+    private void left(JPanel body, JComponent c) {
         c.setAlignmentX(Component.LEFT_ALIGNMENT);
         if (c instanceof JTextArea ta) Ui.sizeNote(ta, 600);
+        // A row is never taller than its contents: the column would otherwise share its spare
+        // height out among the rows and open wide gaps between them. The custom scope grows when shown.
+        else if (c != customScope) c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
         body.add(c);
     }
 
