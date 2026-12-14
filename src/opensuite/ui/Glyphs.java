@@ -20,11 +20,52 @@ public final class Glyphs {
     private interface Draw { void paint(Graphics2D g, int s); }
 
     private static Icon make(int size, Color colour, Draw d) {
-        return new ImageIcon(fittedSharp(size, g -> {
-            g.setColor(colour == null ? Theme.ICON : colour);
+        Color ink = colour == null ? Theme.ICON : colour;
+        java.util.List<Object> key = key(d, size, ink);
+        if (key != null) {
+            Icon done = MADE.get(key);
+            if (done != null) return done;
+        }
+        Icon icon = new ImageIcon(fittedSharp(size, g -> {
+            g.setColor(ink);
             g.setStroke(new BasicStroke(Math.max(1.2f, size / 11f)));
             d.paint(g, size);
         }));
+        if (key != null && MADE.size() < 4096) MADE.put(key, icon);
+        return icon;
+    }
+
+    /**
+     * Glyphs already drawn. Drawing one (its fit probe and a picture at each screen
+     * scale) takes around a millisecond, and some panes ask for the same glyph on
+     * every repaint, so a glyph is drawn once and handed out again after that.
+     */
+    private static final java.util.Map<java.util.List<Object>, Icon> MADE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * What makes a glyph what it is: its drawing (the lambda's class), the values that drawing
+     * captured (a direction, a fill), its size and its ink. Null when a captured value cannot be read
+     * or compares by identity alone, so a glyph that could differ is never handed out for another.
+     */
+    private static java.util.List<Object> key(Draw d, int size, Color ink) {
+        java.util.List<Object> key = new java.util.ArrayList<>();
+        key.add(d.getClass());
+        key.add(size);
+        key.add(ink.getRGB());
+        try {
+            for (java.lang.reflect.Field f : d.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                Object v = f.get(d);
+                if (v == null || v instanceof Number || v instanceof Boolean || v instanceof Character
+                        || v instanceof String || v instanceof Enum<?>) key.add(v);
+                else if (v instanceof Color c) key.add(c.getRGB());
+                else return null;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+        return key;
     }
 
     /**

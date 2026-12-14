@@ -447,6 +447,8 @@ public final class Ui {
                 String text = v == null ? "" : String.valueOf(v);
                 setText(capital ? sentence(text) : text);
                 setFont(PLAIN);
+                // Rows in the open list get room to breathe; the closed box draws the value on its own inset.
+                setBorder(i < 0 ? BorderFactory.createEmptyBorder() : BorderFactory.createEmptyBorder(4, 8, 4, 8));
                 return this;
             }
         });
@@ -1107,7 +1109,18 @@ public final class Ui {
      * the font in use. The padding stays and lets a row grow by
      * exactly what its text grows: a 22px field at 11px is 24px at 13px.
      */
-    public static int tall(int at11) { return at11 + Theme.FONT_SIZE - Theme.DEFAULT_FONT_SIZE; }
+    public static int tall(int at11) { return at11 + Theme.FONT_SIZE - Theme.DEFAULT_FONT_SIZE + FACE_ROOM; }
+
+    /**
+     * Extra height for a typeface whose line is taller than the logical font's at
+     * the same size: Segoe UI's descenders reach about a pixel lower than Arial's,
+     * which the heights here were measured with, so a field or list 22px tall at
+     * 11px cut the bottom off its text.
+     */
+    private static final int FACE_ROOM = "Segoe UI".equals(Theme.FAMILY) ? 2 : 0;
+
+    /** The extra height {@link #tall} gives for the typeface in use (0 for the logical font). */
+    public static int faceRoom() { return FACE_ROOM; }
 
     /**
      * Give a control the size it has at 11px, carried to the font in use: it is
