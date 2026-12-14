@@ -638,7 +638,8 @@ public final class Ui {
                 if (!k.isVisible()) continue;
                 if (k instanceof JComponent j && Boolean.TRUE.equals(j.getClientProperty(FIXED_ROW))) {
                     Point at = SwingUtilities.convertPoint(j.getParent(), j.getX(), 0, this);
-                    w = Math.max(w, at.x + j.getPreferredSize().width + 15);
+                    // The row's least width: a table in it shrinks before the page scrolls sideways.
+                    w = Math.max(w, at.x + j.getMinimumSize().width + 15);
                 } else if (k instanceof Container inner) {
                     w = Math.max(w, widest(inner));
                 }

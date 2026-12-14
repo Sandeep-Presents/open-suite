@@ -878,7 +878,7 @@ public class ProxyTool implements ToolModule {
             super(new BorderLayout());
             opensuite.core.Settings s = ctx.settings();
             SettingsPage page = new SettingsPage();
-            page.setMinWidth(969);
+            page.setMinWidth(640);
 
             page.block("Proxy listeners", SettingsPage.Kind.PROJECT,
                     "A listener is an address and port where the Proxy accepts requests from your browser. Set your browser to use one of them as its proxy server.",

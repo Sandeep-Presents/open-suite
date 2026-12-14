@@ -82,7 +82,7 @@ public class OptionsPage extends JPanel {
             return raw;
         }
         JPanel s = Sections.section(title, description, second, trailing, body.toArray(new Component[0]));
-        s.setBorder(Ui.pad(8, Sections.MARGIN, 15, Sections.MARGIN));
+        s.setBorder(Ui.pad(6, Sections.MARGIN, 6, Sections.MARGIN));
         Sections.append(page, s);
         sections.add(s);
         return s;
