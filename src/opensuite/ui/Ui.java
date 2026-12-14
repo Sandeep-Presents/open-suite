@@ -11,10 +11,10 @@ public final class Ui {
 
     // Base sizes; actual fonts derive from these through UiScale so the whole
     // interface scales from one factor.
-    public static final Font PLAIN   = new Font("Dialog", Font.PLAIN, Theme.FONT_SIZE);
-    public static final Font BOLD    = new Font("Dialog", Font.BOLD, Theme.FONT_SIZE);
+    public static final Font PLAIN   = new Font(opensuite.ui.Theme.FAMILY, Font.PLAIN, Theme.FONT_SIZE);
+    public static final Font BOLD    = new Font(opensuite.ui.Theme.FAMILY, Font.BOLD, Theme.FONT_SIZE);
     public static final Font MONO    = new Font(Font.MONOSPACED, Font.PLAIN, Theme.FONT_SIZE);
-    public static final Font HEADING = new Font("Dialog", Font.BOLD, Theme.FONT_SIZE + 2);
+    public static final Font HEADING = new Font(opensuite.ui.Theme.FAMILY, Font.BOLD, Theme.FONT_SIZE + 2);
 
     public static final Color ACCENT      = Theme.ACCENT;
     public static final Color PANEL_BG    = Theme.SURFACE;
@@ -89,7 +89,7 @@ public final class Ui {
                 g2.setColor(col);
                 g2.fillOval(x + 1, y + 1, 13, 13);
                 g2.setColor(Color.WHITE);
-                g2.setFont(new Font("Dialog", Font.BOLD, 11));
+                g2.setFont(new Font(opensuite.ui.Theme.FAMILY, Font.BOLD, 11));
                 FontMetrics fm = g2.getFontMetrics();
                 g2.drawString(glyph, x + 1 + (13 - fm.stringWidth(glyph)) / 2f,
                         y + 1 + (13 + fm.getAscent() - fm.getDescent()) / 2f);
@@ -1389,25 +1389,23 @@ public final class Ui {
 
     /** A small funnel glyph for the filter bar, drawn so it needs no resource. */
     private static Icon funnelIcon() {
-        BufferedImage img = new BufferedImage(14, 14, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        g.setColor(Theme.TEXT);
-        boolean big = fontGrowth() > 0;   // it fills its 14px at the usual font size, and 11 by 10.5 at the fallback
-        g.setStroke(new BasicStroke(big ? 1.4f : 1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        java.awt.geom.Path2D f = new java.awt.geom.Path2D.Double();
-        f.moveTo(1.5, 2); f.lineTo(12.5, 2); f.lineTo(8.3, 7.2); f.lineTo(8.3, 12.5); f.lineTo(5.7, 11); f.lineTo(5.7, 7.2); f.closePath();
-        if (big) {
-            java.awt.geom.AffineTransform grow = new java.awt.geom.AffineTransform();
-            grow.translate(0.8, 0.8);
-            grow.scale(12.4 / 11, 12.4 / 10.5);
-            grow.translate(-1.5, -2);
-            f.transform(grow);
-        }
-        g.draw(f);
-        g.dispose();
-        return new ImageIcon(img);
+        return opensuite.ui.Glyphs.sharp(14, 14, g -> {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g.setColor(Theme.TEXT);
+            boolean big = fontGrowth() > 0;   // it fills its 14px at the usual font size, and 11 by 10.5 at the fallback
+            g.setStroke(new BasicStroke(big ? 1.4f : 1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            java.awt.geom.Path2D f = new java.awt.geom.Path2D.Double();
+            f.moveTo(1.5, 2); f.lineTo(12.5, 2); f.lineTo(8.3, 7.2); f.lineTo(8.3, 12.5); f.lineTo(5.7, 11); f.lineTo(5.7, 7.2); f.closePath();
+            if (big) {
+                java.awt.geom.AffineTransform grow = new java.awt.geom.AffineTransform();
+                grow.translate(0.8, 0.8);
+                grow.scale(12.4 / 11, 12.4 / 10.5);
+                grow.translate(-1.5, -2);
+                f.transform(grow);
+            }
+            g.draw(f);
+        });
     }
 
     public static String truncate(String s, int max) {

@@ -318,18 +318,16 @@ public class PositionsPanel extends JPanel {
 
     /** The mark on Start attack: a play triangle in a ring, white on the accent. */
     private static Icon circledPlay() {
-        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(14, 14, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        g.setColor(Color.WHITE);
-        g.setStroke(new BasicStroke(1.2f));
-        g.draw(new java.awt.geom.Ellipse2D.Double(1, 1, 12, 12));
-        java.awt.geom.Path2D t = new java.awt.geom.Path2D.Double();
-        t.moveTo(5.6, 4.4); t.lineTo(9.6, 7); t.lineTo(5.6, 9.6); t.closePath();
-        g.fill(t);
-        g.dispose();
-        return new ImageIcon(img);
+        return opensuite.ui.Glyphs.sharp(14, 14, g -> {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g.setColor(Color.WHITE);
+            g.setStroke(new BasicStroke(1.2f));
+            g.draw(new java.awt.geom.Ellipse2D.Double(1, 1, 12, 12));
+            java.awt.geom.Path2D t = new java.awt.geom.Path2D.Double();
+            t.moveTo(5.6, 4.4); t.lineTo(9.6, 7); t.lineTo(5.6, 9.6); t.closePath();
+            g.fill(t);
+        });
     }
 
     /** A full-width hairline between the header rows. */
