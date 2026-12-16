@@ -64,6 +64,11 @@ public final class RunTests {
         new opensuite.engagement.ContentFinderUnclosedTest().run();
         new opensuite.decoder.DecoderTransformsTest().run();
         new opensuite.decoder.DecoderCryptoTest().run();
+        new opensuite.mcp.McpMessagesTest().run();
+        new opensuite.mcp.McpClientTest().run();
+        new opensuite.mcp.McpReviewTest().run();
+        new opensuite.mcp.McpSessionTest().run();
+        new opensuite.mcp.McpToolTest().run();
         new opensuite.decoder.DecoderHtmlScanTest().run();
         new opensuite.decoder.DecoderBase64Test().run();
         new opensuite.engine.AddonStoreTest().run();

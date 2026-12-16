@@ -24,6 +24,7 @@ Open Suite is a shell that hosts independent tools around one shared context. Tr
 | **Collaborator** | Out-of-band interaction capture for blind vulnerabilities. |
 | **Organizer** | Stash and annotate interesting requests for later. |
 | **Locator** | Search the project's traffic for text, or for the comments, scripts, references and parameters in it. |
+| **MCP** | Connect to a Model Context Protocol server over HTTP, list its tools, resources and prompts, call them by hand, and review what it lists. Every exchange is logged and can be sent to Repeater. |
 | **Sequencer** | Token randomness analysis with entropy tests. |
 | **Decoder** | Chained encode, decode and hash transforms. |
 | **Comparer** | Word and byte diffs between requests, responses or arbitrary items. |
