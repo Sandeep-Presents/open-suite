@@ -52,8 +52,13 @@ public final class ContentDiscovery {
     /** The most links deep a run follows from the page it began at. */
     public static final int MAX_DEPTH = 10;
 
-    /** Addresses that end a signed-in session; they are never followed from a link. */
-    private static final Pattern ENDS_SESSION = Pattern.compile("(?i)log-?out|sign-?out|log-?off|sign-?off");
+    /**
+     * Addresses that end a signed-in session, or whose name says they change or destroy something (a link a page offers for a person
+     * to click, such as /delete/5 or /unsubscribe): they are never followed from a link, because following one is a GET with the
+     * session attached. A word counts as a whole piece of the address, so /deleted-items or /resetting-guide are still followed.
+     */
+    private static final Pattern NOT_FOLLOWED = Pattern.compile("(?i)log-?out|sign-?out|log-?off|sign-?off"
+            + "|(?:^|[/_.?&=-])(?:delete|remove|destroy|reset|unsubscribe|revoke|cancel|deactivate|disable|purge|wipe|terminate|clear)(?:$|[/_.?&=-])");
 
     /** Try each path of the wordlist. */
     public void start(HttpService base, List<String> paths, int threads, long throttleMs, Listener l) {
@@ -130,7 +135,7 @@ public final class ContentDiscovery {
         void followLinks(String path, int depth, HttpMessage response) {
             if (!follow || depth >= MAX_DEPTH) return;
             for (String p : LinkExtractor.links(response, path, base)) {
-                if (stopped || ENDS_SESSION.matcher(p).find() || linked.get() >= MAX_LINKED) continue;
+                if (stopped || NOT_FOLLOWED.matcher(p).find() || linked.get() >= MAX_LINKED) continue;
                 if (!seen.add(p)) continue;
                 linked.incrementAndGet();
                 queued.incrementAndGet();

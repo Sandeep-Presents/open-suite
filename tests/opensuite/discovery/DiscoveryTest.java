@@ -193,7 +193,8 @@ public final class DiscoveryTest {
     // A site whose pages link to each other: / -> /a (and offsite, logout, itself) ; /a -> /b ; /b -> /a.
     // Everything else is a 404. /hidden is served but linked from nowhere.
     private static final Map<String, String> SITE = Map.of(
-            "/", "<a href=\"/a\">a</a><a href=\"http://other.test/z\">z</a><a href=\"/logout\">out</a><a href=\"/\">home</a>",
+            "/", "<a href=\"/a\">a</a><a href=\"http://other.test/z\">z</a><a href=\"/logout\">out</a><a href=\"/\">home</a>"
+                    + "<a href=\"/delete/5\">d</a><a href=\"/admin/reset\">r</a><a href=\"/unsubscribe?id=1\">u</a><a href=\"/api/remove-item\">m</a><a href=\"/deleted-items\">ok</a>",
             "/a", "<a href=\"b\">b</a>",
             "/b", "<a href=\"/a\">back</a><a href=\"/missing\">gone</a>",
             "/hidden", "secret");
@@ -229,6 +230,9 @@ public final class DiscoveryTest {
                 Expect.equal(ASKED.stream().filter("/a"::equals).count(), 1L, "a page two pages link to is fetched once");
                 Expect.isFalse(ASKED.contains("/logout"), "a logout link is not followed: " + ASKED);
                 Expect.isFalse(ASKED.contains("/z"), "another host's link is not followed");
+                for (String risky : List.of("/delete/5", "/admin/reset", "/unsubscribe?id=1", "/api/remove-item"))
+                    Expect.isFalse(ASKED.contains(risky), "a link that names a change is not followed: " + risky + " in " + ASKED);
+                Expect.isTrue(ASKED.contains("/deleted-items"), "a word that only contains one is: " + ASKED);
 
                 List<String> without = run(new ContentDiscovery(null), List.of("/hidden"), false, server.getLocalPort());
                 Expect.equal(without, List.of("/hidden"), "with following off only the wordlist is tried");
